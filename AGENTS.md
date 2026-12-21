@@ -18,6 +18,12 @@ Podman counterpart of the Sous Chefs Docker cookbook.
   no longer wraps the `docker` CLI for it; pods and kube manifests cover the same
   ground.
 
+## Releases
+
+* Tag each release with an annotated git tag named `v<version>` (for example
+  `v0.1.4`) on the commit that bumps `metadata.rb` and `CHANGELOG.md` to that
+  version, and push the tag to `origin`.
+
 ## Supported Platforms
 
 Only the current release and its predecessor are supported.
