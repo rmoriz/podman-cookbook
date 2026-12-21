@@ -23,7 +23,7 @@ module PodmanCookbook
         return [] if value.nil? || value == ''
         entries = Array(value).map(&:to_s)
         entries.each do |entry|
-          unless entry.match?(/\A\S+=\S*\z/)
+          unless entry.match?(/\A\S+=.*\z/)
             raise Chef::Exceptions::ValidationFailed, "annotation #{entry} is not KEY=VALUE"
           end
         end
@@ -212,16 +212,29 @@ module PodmanCookbook
 
       # Podman writes annotations of its own: `io.podman.annotations.*` for flags
       # like `--rm`, plus `io.container.manager` and the effective stop signal
-      # once a container is started. None of them is a property here, so they
-      # would drift on every run.
-      PODMAN_ANNOTATION_PREFIX = 'io.podman.annotations.'
+      # once a container is started, and systemd property annotations such as
+      # `org.systemd.property.TimeoutStopUSec`. None of them is a property here,
+      # so they would drift on every run.
+      PODMAN_ANNOTATION_PREFIXES = %w(io.podman.annotations. org.systemd.property.).freeze
       PODMAN_ANNOTATIONS = %w(io.container.manager org.opencontainers.image.stopSignal).freeze
 
       def load_container_annotations(config)
         own = (config['Annotations'] || {}).reject do |key, _|
-          key.start_with?(PODMAN_ANNOTATION_PREFIX) || PODMAN_ANNOTATIONS.include?(key)
+          key.start_with?(*PODMAN_ANNOTATION_PREFIXES) || PODMAN_ANNOTATIONS.include?(key)
         end
         own.map { |key, value| "#{key}=#{value}" }.sort
+      end
+
+      # Podman appends its default bind options (rw,rprivate,rbind) or the
+      # read-only variant to inspect output. Drop those defaults so a bind
+      # configured as `/host:/container` or `/host:/container:ro` stays
+      # comparable instead of looking changed on every run.
+      def normalize_bind(spec)
+        source, destination, options = spec.split(':', 3)
+        return spec unless destination && options
+
+        opts = options.split(',').reject { |opt| %w(rw rprivate rbind).include?(opt) }
+        [source, destination, (opts.join(',') unless opts.empty?)].compact.join(':')
       end
 
       def ip_address_from_container(container_info)

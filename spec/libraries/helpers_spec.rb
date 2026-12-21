@@ -49,7 +49,7 @@ describe PodmanCookbook::Helpers::Container do
   end
 
   it 'sorts annotations and keeps a second equals sign in the value' do
-    expect(harness.coerce_annotation(['b=2', 'a=1', 'k=a=b'])).to eq(['a=1', 'b=2', 'k=a=b'])
+    expect(harness.coerce_annotation(['b=2', 'a=1', 'k=a=b', 's=uint64 10000000'])).to eq(['a=1', 'b=2', 'k=a=b', 's=uint64 10000000'])
     expect(harness.coerce_annotation('k=')).to eq(['k='])
     expect(harness.coerce_annotation('')).to eq([])
     expect(harness.coerce_annotation(nil)).to eq([])

@@ -5,6 +5,23 @@ This file lists changes per release.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.1.2 (2026-12-21)
+
+### Fixed
+
+* `annotation` validation accepts values containing spaces. Podman reports
+  annotations such as `org.systemd.property.TimeoutStopUSec=uint64 10000000`
+  on inspect, which previously made every converge fail after the container
+  existed. Podman's own `org.systemd.property.*` annotations are ignored when
+  loading the current state.
+* Bind mounts loaded from Podman inspect have their implicit default options
+  (`rw`, `rprivate`, `rbind`) stripped, so unchanged `:ro` and default binds do
+  not trigger a container recreate on every run.
+* User-defined Podman networks are read from `NetworkSettings.Networks`
+  instead of the generic `HostConfig.NetworkMode` (`bridge`), so containers on
+  custom networks do not drift on every run. Network aliases are loaded from
+  the same place, with Podman's automatic container-ID alias removed.
+
 ## 0.1.1 (2026-11-23)
 
 ### Added

@@ -158,7 +158,8 @@ load_current_value do |new_resource|
   exposed_ports config['ExposedPorts'] || {}
   health_check normalize_health_check(config['Healthcheck'])
 
-  set.call(:volumes_binds, Array(host_config['Binds']).empty? ? nil : host_config['Binds'])
+  current_binds = Array(host_config['Binds']).map { |bind| normalize_bind(bind) }
+  set.call(:volumes_binds, current_binds.empty? ? nil : current_binds)
   volume_driver Array(host_config['Mounts']).find { |mount| mount['Type'] == 'volume' }&.fetch('Driver', nil)
   set.call(:cap_add, host_config['CapAdd'])
   set.call(:cap_drop, host_config['CapDrop'])
@@ -180,13 +181,29 @@ load_current_value do |new_resource|
   # an unchanged container is not recreated on every run.
   mode = host_config['NetworkMode']
   network_disabled(mode == 'none')
-  mode = 'bridge' if mode.to_s.empty? || mode == 'none'
+  if mode.to_s.empty? || mode == 'none'
+    mode = 'bridge'
+  elsif mode == 'bridge'
+    # Podman reports the generic "bridge" mode in HostConfig even when the
+    # container is attached to a user-defined network; the configured network
+    # name is in NetworkSettings.Networks.
+    networks = (info.dig('NetworkSettings', 'Networks') || {}).keys
+    custom_network = networks.find { |name| !%w(bridge podman).include?(name) }
+    mode = custom_network if custom_network
+  end
   if mode.to_s.start_with?('container:') && new_resource.network_mode.to_s.start_with?('container:') &&
      container_network_mode(new_resource.network_mode) == mode
     mode = new_resource.network_mode
   end
   mode = 'default' if mode == 'bridge' && new_resource.network_mode == 'default'
   set.call(:network_mode, mode)
+  # Podman inspect adds the short container ID to the network aliases; drop
+  # it so only user-configured aliases remain comparable.
+  networks = info.dig('NetworkSettings', 'Networks') || {}
+  aliases = networks.values.flat_map { |network| Array(network['Aliases']) }.uniq
+  short_id = info['Id'].to_s[0, 12]
+  aliases -= [short_id]
+  network_aliases(aliases.sort)
   set.call(:oom_kill_disable, host_config['OomKillDisable'])
   set.call(:oom_score_adj, host_config['OomScoreAdj'])
   pid_mode = host_config['PidMode']
