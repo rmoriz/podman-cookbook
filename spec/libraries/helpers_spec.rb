@@ -228,6 +228,17 @@ describe PodmanCookbook::Helpers::Json do
     expect(harness.healthcheck_flags(double(health_check: { Test: %w(CMD pg_isready) }))).to eq(['--health-cmd', 'pg_isready'])
   end
 
+  it 'passes a single CMD-SHELL string through without shell-escaping spaces' do
+    resource = double(
+      health_check: {
+        'Test' => ['CMD-SHELL', 'test -f /etc/passwd && wget -q -O /dev/null http://localhost'],
+      }
+    )
+    expect(harness.healthcheck_flags(resource)).to eq(
+      ['--health-cmd', 'test -f /etc/passwd && wget -q -O /dev/null http://localhost']
+    )
+  end
+
   it 'passes restart retry counts through to the policy' do
     resource = double(restart_policy: 'on-failure', restart_maximum_retry_count: 3)
     expect(harness.restart_flags(resource)).to eq(['--restart', 'on-failure:3'])

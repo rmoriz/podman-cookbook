@@ -5,6 +5,15 @@ This file lists changes per release.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.1.4 (2026-12-21)
+
+### Fixed
+
+* `podman_container` health checks with `Test` as a single `CMD-SHELL`
+  string no longer pass backslash-escaped spaces to `--health-cmd`, which
+  made Podman try to execute the whole command as one file name. Token arrays
+  are still joined as before.
+
 ## 0.1.3 (2026-12-21)
 
 ### Fixed

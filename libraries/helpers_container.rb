@@ -432,7 +432,12 @@ module PodmanCookbook
         return ['--no-healthcheck'] if test.first == 'NONE'
 
         test.shift if %w(CMD CMD-SHELL).include?(test.first)
-        flags.push('--health-cmd', test.shelljoin) unless test.empty?
+        # A single string is already a shell command and must reach Podman
+        # verbatim; shelljoin would escape its spaces and make the healthcheck
+        # try to execute the whole command as one file name. Token arrays still
+        # need shelljoin to become a command string.
+        health_cmd = test.length == 1 ? test.first : test.shelljoin
+        flags.push('--health-cmd', health_cmd) unless test.empty?
         interval = check['Interval'] || check[:Interval]
         timeout = check['Timeout'] || check[:Timeout]
         retries = check['Retries'] || check[:Retries]
