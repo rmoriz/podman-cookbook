@@ -198,12 +198,19 @@ load_current_value do |new_resource|
   mode = 'default' if mode == 'bridge' && new_resource.network_mode == 'default'
   set.call(:network_mode, mode)
   # Podman inspect adds the short container ID to the network aliases; drop
-  # it so only user-configured aliases remain comparable.
-  networks = info.dig('NetworkSettings', 'Networks') || {}
-  aliases = networks.values.flat_map { |network| Array(network['Aliases']) }.uniq
-  short_id = info['Id'].to_s[0, 12]
-  aliases -= [short_id]
-  network_aliases(aliases.sort)
+  # it so only user-configured aliases remain comparable. A container that
+  # shares another container's network namespace reports the namespace
+  # owner's short ID as its alias; it cannot carry user aliases, so ignore the
+  # generated list entirely.
+  if mode.to_s.start_with?('container:')
+    network_aliases([])
+  else
+    networks = info.dig('NetworkSettings', 'Networks') || {}
+    aliases = networks.values.flat_map { |network| Array(network['Aliases']) }.uniq
+    short_id = info['Id'].to_s[0, 12]
+    aliases -= [short_id]
+    network_aliases(aliases.sort)
+  end
   set.call(:oom_kill_disable, host_config['OomKillDisable'])
   set.call(:oom_score_adj, host_config['OomScoreAdj'])
   pid_mode = host_config['PidMode']

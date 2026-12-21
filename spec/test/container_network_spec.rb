@@ -78,7 +78,38 @@ describe 'test::container_network' do
 
     it 'does not recreate the containers' do
       chef_run
-      expect(podman_commands.grep(/container create/)).to be_empty
+      expect(podman_commands.grep(%r{/podman (?:rm|create).*container-net})).to be_empty
+    end
+
+    it 'ignores the generated alias of a shared network namespace' do
+      stub_podman(
+        stdout_for: {
+          'json default-net' => JSON.generate(
+            [{
+              'Id' => 'abc123',
+              'Config' => { 'Image' => 'busybox:latest' },
+              'HostConfig' => { 'NetworkMode' => 'bridge' },
+              'State' => { 'Running' => false, 'StartedAt' => '2026-11-22T00:00:00Z' },
+            }]
+          ),
+          'json container-net' => JSON.generate(
+            [{
+              'Id' => 'def456789012',
+              'Config' => { 'Image' => 'busybox:latest' },
+              'HostConfig' => { 'NetworkMode' => 'container:abc123456789' },
+              'NetworkSettings' => {
+                'Networks' => {
+                  'podman' => { 'Aliases' => ['abc123456789'] },
+                },
+              },
+              'State' => { 'Running' => false, 'StartedAt' => '2026-11-22T00:00:00Z' },
+            }]
+          ),
+          'json hello-world' => JSON.generate([{ 'Id' => 'abc123456789' }]),
+        }
+      )
+      chef_run
+      expect(podman_commands.grep(%r{/podman (?:rm|create).*container-net})).to be_empty
     end
   end
 end

@@ -5,6 +5,16 @@ This file lists changes per release.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.1.3 (2026-12-21)
+
+### Fixed
+
+* A container that joins another container's network namespace with
+  `network_mode 'container:<name>'` no longer drifts on `network_aliases`.
+  Podman reports the namespace owner's short container ID as the alias; the
+  generated list is now ignored for shared namespaces, so the container is not
+  recreated on every Chef run.
+
 ## 0.1.2 (2026-12-21)
 
 ### Fixed
